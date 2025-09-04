@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <title>云端助手</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+      background: #f8f9fa;
+    }
+    h1 { color: #0d6efd; margin-bottom: 10px; }
+    .section { margin: 15px 0; }
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+      margin: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #0d6efd;
+      color: white;
+      border: none;
+    }
+    button:hover { background: #0b5ed7; }
+    .highlight { background: #ffeeba; }
+    .positive { color: green; }
+    .negative { color: red; }
+    .record {
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin: 8px 0;
+      background: white;
+      border-radius: 6px;
+      text-align: left;
+    }
+  </style>
+  <script>
+    let bets = {};
+    let records = JSON.parse(localStorage.getItem("records") || "{}");
+    let currentRecord = null;
+
+    function updateDisplay() {
+      let total = Object.values(bets).reduce((a,b)=>a+b,0);
+      let rate = parseFloat(document.getElementById("rate").value) || 0.05;
+      let fee = total * rate;
+      let winNum = document.getElementById("winNumber").value.trim();
+      let payout = (winNum && bets[winNum]) ? bets[winNum] * 47 : 0;
+      let profit = total - fee - payout;
+
+      document.getElementById("total").innerText = total;
+      document.getElementById("fee").innerText = fee.toFixed(2);
+      document.getElementById("payout").innerText = payout;
+      let profitEl = document.getElementById("profit");
+      profitEl.innerText = profit;
+      profitEl.className = profit >= 0 ? "positive" : "negative";
+
+      let details = "";
+      Object.keys(bets).forEach(n=>{
+        details += `<div ${winNum==n?"class='highlight'":""}>号码 ${n} 金额 ${bets[n]} → 赔付 ${bets[n]*47}</div>`;
+      });
+      document.getElementById("details").innerHTML = details;
+    }
+
+    function addBet() {
+      let nums = document.getElementById("numbers").value.split(".");
+      let amount = parseInt(document.getElementById("amount").value);
+      nums.forEach(n=>{
+        n = n.trim();
+        if(n && !isNaN(amount)) {
+          bets[n] = (bets[n]||0) + amount;
+        }
+      });
+      updateDisplay();
+    }
+
+    function clearBets() {
+      bets = {};
+      updateDisplay();
+    }
+
+    function saveRecord() {
+      let name = prompt("请输入记录名称");
+      if(!name) return;
+      records[name] = { bets: bets };
+      localStorage.setItem("records", JSON.stringify(records));
+      loadRecords();
+    }
+
+    function loadRecords() {
+      let container = document.getElementById("records");
+      container.innerHTML = "";
+      Object.keys(records).forEach(name=>{
+        let div = document.createElement("div");
+        div.className = "record";
+        div.innerHTML = `
+          <b>${name}</b>
+          <button onclick="selectRecord('${name}')">选择</button>
+          <button onclick="deleteRecord('${name}')">删除</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function selectRecord(name) {
+      currentRecord = name;
+      bets = records[name].bets;
+      updateDisplay();
+    }
+
+    function deleteRecord(name) {
+      delete records[name];
+      localStorage.setItem("records", JSON.stringify(records));
+      loadRecords();
+    }
+
+    window.onload = function(){
+      loadRecords();
+      updateDisplay();
+    }
+  </script>
+</head>
+<body>
+  <h1>云端助手</h1>
+
+  <div class="section">
+    <input id="numbers" placeholder="输入号码，用.分隔">
+    <input id="amount" type="number" placeholder="金额">
+    <button onclick="addBet()">添加</button>
+    <button onclick="clearBets()">清空</button>
+  </div>
+
+  <div class="section">
+    <div>总金额: <span id="total">0</span></div>
+    <div>抽点比例: <input id="rate" type="number" value="0.05" step="0.01" style="width:80px"> 
+      <span style="color:#666">（例如 0.05=5%）</span></div>
+    <div>抽点金额: <span id="fee">0</span></div>
+    <div>中奖号码: <input id="winNumber" style="width:80px"><button onclick="updateDisplay()">确认</button></div>
+    <div>中奖赔付: <span id="payout">0</span></div>
+    <div>本期盈亏: <span id="profit">0</span></div>
+  </div>
+
+  <div id="details" class="section"></div>
+
+  <div class="section">
+    <button onclick="saveRecord()">保存记录</button>
+    <h3>历史记录</h3>
+    <div id="records"></div>
+  </div>
+</body>
+</html>
